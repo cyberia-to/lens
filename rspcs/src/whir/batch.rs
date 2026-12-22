@@ -43,8 +43,22 @@ pub fn comb_log_err(c: &WhirConfig, inputs: usize) -> f64 {
 }
 
 /// Grinding before `r` that brings the combination to `target` bits.
+/// Both sides derive it, so it is computed in fixed point
+/// ([`crate::fixed`]); `target` is taken exactly at `2^-48`.
 pub fn comb_pow(c: &WhirConfig, inputs: usize, target: f64) -> u32 {
-    (target + comb_log_err(c, inputs)).ceil().max(0.0) as u32
+    use crate::fixed::{FRAC, Fx, log2_add, log2_int};
+    use crate::soundness::exact;
+    if inputs <= 1 {
+        return 0; // one word: no combination round
+    }
+    let s = c.rounds[0];
+    let d = log2_int((inputs - 1) as u128);
+    let mca = exact::mca_log2(s.regime, s.log_inv_rate, s.log_domain) + d;
+    let list = exact::proximity(s.regime, s.log_inv_rate, s.log_domain).1;
+    let err = log2_add(mca, list + d - exact::ext_field_bits());
+    // a product with a power of two is exact in IEEE 754, and the cast truncates
+    let target = Fx((target * (1u64 << FRAC) as f64) as i128);
+    (target + err).ceil().max(0) as u32
 }
 
 /// The batch's round-by-round terms `(name, bits)` for `inputs` words

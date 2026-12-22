@@ -18,6 +18,7 @@
 
 pub mod backend;
 pub mod field;
+pub mod fixed;
 pub mod merkle;
 mod par;
 pub mod pow;

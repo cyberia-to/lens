@@ -31,6 +31,7 @@ pub use prove::TensorRsData;
 use cyber_lens_core::{Commitment, MultilinearPcs, PcsError, Transcript};
 use nebu::{Fp3, Goldilocks};
 
+use crate::fixed::{Fx, log2_int, log2_pow_sum};
 use crate::soundness::ext_field_bits;
 
 /// Security parameters for TensorRs.
@@ -156,8 +157,9 @@ impl TensorConfig {
         if log_n > 32 {
             return None;
         }
-        let need = (f64::from(params.security_target) - f64::from(params.pow_bits)).max(0.0);
-        let queries = ((need / Self::query_bits(r)).ceil() as usize).max(1);
+        let need =
+            Fx::int((i128::from(params.security_target) - i128::from(params.pow_bits)).max(0));
+        let queries = (need.ceil_div(Self::query_bits_exact(r)) as usize).max(1);
         let n = 1usize << log_n;
         // saturated sampling: open every column, no grinding, no error
         let (queries, pow_bits) = if queries >= n {
@@ -175,12 +177,19 @@ impl TensorConfig {
         })
     }
 
-    /// Estimated proof bytes (selection heuristic only).
-    fn estimate(&self) -> f64 {
-        let n = (1u64 << self.log_n) as f64;
-        let t = (self.queries as f64).min(n);
-        let path = (self.log_n as f64 - t.log2()).max(0.0);
-        48.0 * self.k2() as f64 + t * 8.0 * self.k1() as f64 + t * path * 32.0
+    /// [`Self::query_bits`] in fixed point: what the query count is
+    /// derived from. `−log2((2^r + 1) / 2^(r+1))`.
+    fn query_bits_exact(r: u32) -> Fx {
+        let r = i128::from(r);
+        -log2_pow_sum(&[r, 0], r + 1)
+    }
+
+    /// Estimated proof bytes (selection heuristic only), in fixed point so
+    /// that the chosen shape is the same on every machine.
+    fn estimate(&self) -> Fx {
+        let t = self.queries.min(1 << self.log_n) as i128;
+        let path = (Fx::int(i128::from(self.log_n)) - log2_int(t as u128)).max(Fx::ZERO);
+        Fx::int(48 * self.k2() as i128 + t * 8 * self.k1() as i128) + path.times(t * 32)
     }
 
     pub fn derive(params: &TensorRsParams, m: usize) -> Result<Self, PcsError> {
@@ -197,7 +206,7 @@ impl TensorConfig {
             }
             None => (0..=m)
                 .filter_map(|rv| Self::with_rows(params, m, rv))
-                .min_by(|a, b| a.estimate().total_cmp(&b.estimate()))
+                .min_by_key(Self::estimate)
                 .ok_or(PcsError::Shape),
         }
     }

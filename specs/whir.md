@@ -46,6 +46,16 @@ Per function `i` (all derived, deterministic):
   `t_i ≥ n_i/2^{k_i}` every leaf is opened, `t_i = n_i/2^{k_i}`,
   `query_pow_i = 0`.
 
+Arithmetic of the derivation: the proof carries no schedule, so prover and
+verifier each derive it from the header and must agree bit for bit. Every
+logarithm and comparison above is evaluated in fixed point — `i128` with 48
+fractional bits, `log2` by repeated squaring, `2^x` by a table of integer
+square roots (`rspcs/src/fixed.rs`) — never in floating point, whose `log2`
+and `exp2` are not correctly rounded and may differ between libm builds
+across a `⌈·⌉`. The batch grinding `comb_pow` is derived the same way. The
+f64 figures of the reports (`security_bits`, the term tables) state the
+schedule and never choose it.
+
 ## commit
 
 `c` = monomial coefficients of `f` (Möbius transform of the table, bit `k`

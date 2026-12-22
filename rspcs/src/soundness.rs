@@ -93,3 +93,46 @@ pub fn mca_log2(regime: Regime, r: u32, log_n: u32) -> f64 {
 pub fn bits(log_err: f64, pow: u32) -> f64 {
     -log_err + pow as f64
 }
+
+/// The same terms in fixed point ([`crate::fixed`]): what the schedules
+/// are derived from on both sides. The f64 functions above state the
+/// figures in reports; the two agree to `2^-40`.
+pub mod exact {
+    use super::Regime;
+    use crate::fixed::{Fx, log2_int, log2_pow_sum, log2_ratio};
+
+    /// `log2 |Fp3|`.
+    pub fn ext_field_bits() -> Fx {
+        log2_int(u128::from(nebu::field::P)).times(3)
+    }
+
+    /// `(log2(1 − δ), log2 list)`.
+    pub fn proximity(regime: Regime, r: u32, log_n: u32) -> (Fx, Fx) {
+        let (r, n) = (i128::from(r), i128::from(log_n));
+        match regime {
+            // (1 + 2^-r)/2 + 2^-n = (2^(n+r) + 2^n + 2^(r+1)) / 2^(n+r+1)
+            Regime::Unique => (log2_pow_sum(&[n + r, n, r + 1], n + r + 1), Fx::ZERO),
+            Regime::Johnson(m) => {
+                assert!(m >= 3, "Johnson trade-off m must be ≥ 3");
+                let m = u128::from(m);
+                (
+                    -Fx::half(r) + log2_ratio(2 * m + 1, 2 * m),
+                    log2_int(m) + Fx::int(r),
+                )
+            }
+        }
+    }
+
+    /// `log2 ε_mca`, as [`super::mca_log2`].
+    pub fn mca_log2(regime: Regime, r: u32, log_n: u32) -> Fx {
+        let (r, n) = (i128::from(r), i128::from(log_n));
+        match regime {
+            Regime::Unique => Fx::int(n) - ext_field_bits(),
+            Regime::Johnson(m) => {
+                let m = u128::from(m);
+                log2_ratio(2 * m + 1, 2).times(7) - log2_int(3) + Fx::half(3 * r) + Fx::int(2 * n)
+                    - ext_field_bits()
+            }
+        }
+    }
+}

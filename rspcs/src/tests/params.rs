@@ -23,7 +23,10 @@ fn pow_bits_of_64_or_more_are_rejected() {
         };
         let mut h = TensorRsParams::default().header();
         h[2] = bits;
-        assert_eq!(TensorRsParams::from_header(h).unwrap_err(), PcsError::Malformed);
+        assert_eq!(
+            TensorRsParams::from_header(h).unwrap_err(),
+            PcsError::Malformed
+        );
         assert_eq!(TensorConfig::derive(&t, 10).unwrap_err(), PcsError::Shape);
 
         let mut tr = Transcript::new(b"pow");

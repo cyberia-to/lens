@@ -105,18 +105,52 @@ fn ood_log_err(log_list: f64, m: usize, s: usize) -> f64 {
     2.0 * log_list - 1.0 + s as f64 * (m as f64 - ext_field_bits())
 }
 
-fn query_log_err(log_one_minus_delta: f64, t: usize, comb: f64) -> f64 {
-    log2_add(t as f64 * log_one_minus_delta, comb)
+/// The schedule's terms in fixed point ([`crate::fixed`]): the derivation
+/// is integer arithmetic, so the prover and every verifier reach the same
+/// shape from the header on any machine. The f64 terms above report it.
+mod x {
+    use super::Regime;
+    use crate::fixed::{Fx, log2_add, log2_int};
+    use crate::soundness::exact::{ext_field_bits, mca_log2, proximity};
+
+    pub fn fold_log_err(regime: Regime, r: u32, log_n: u32, fold: usize) -> Fx {
+        let list = log2_int(3) + proximity(regime, r, log_n).1 - ext_field_bits();
+        (1..=fold)
+            .map(|s| log2_add(list, mca_log2(regime, r, log_n - s as u32)))
+            .fold(Fx::NEG_INF, Fx::max)
+    }
+
+    pub fn ood_log_err(log_list: Fx, m: usize, s: usize) -> Fx {
+        if s == 0 {
+            return if log_list == Fx::ZERO {
+                Fx::NEG_INF
+            } else {
+                Fx::ZERO
+            };
+        }
+        log_list.times(2) - Fx::int(1) + (Fx::int(m as i128) - ext_field_bits()).times(s as i128)
+    }
+
+    /// `log2` of the γ-combination term `ℓ·(t + s)/|K|`.
+    pub fn comb_log_err(log_list: Fx, t: usize, s: usize) -> Fx {
+        log_list + log2_int((t + s) as u128) - ext_field_bits()
+    }
+
+    pub fn query_log_err(log_one_minus_delta: Fx, t: usize, comb: Fx) -> Fx {
+        log2_add(log_one_minus_delta.times(t as i128), comb)
+    }
 }
 
 impl WhirConfig {
     pub fn derive(params: &WhirParams, m: usize) -> Result<Self, PcsError> {
+        use crate::fixed::Fx;
+        use crate::soundness::exact::proximity;
         let k = usize::from(params.folding_factor);
         let r0 = u32::from(params.log_inv_rate);
         if m == 0 || k == 0 || r0 == 0 || m as u32 + r0 > 32 || params.pow_bits >= 64 {
             return Err(PcsError::Shape);
         }
-        let target = f64::from(params.security_target);
+        let target = Fx::int(i128::from(params.security_target));
         let pow_max = u32::from(params.pow_bits);
 
         // schedule: fold min(k, m) first, keep committing while > max_final_vars remain
@@ -139,15 +173,22 @@ impl WhirConfig {
             };
             let mut best: Option<(usize, u32, Regime)> = None;
             for reg in candidates {
-                let fold_bits = -fold_log_err(reg, ri, log_n, f);
-                let fold_pow = (target - fold_bits).ceil().max(0.0) as u32;
+                let fold_bits = -x::fold_log_err(reg, ri, log_n, f);
+                let fold_pow = (target - fold_bits).ceil().max(0) as u32;
                 if fold_pow > pow_max {
                     continue;
                 }
-                let prox = proximity(reg, ri, log_n);
+                let (log_one_minus_delta, _) = proximity(reg, ri, log_n);
                 let need =
-                    (target - f64::from(pow_max.min(params.security_target.into()))).max(0.0);
-                let t = ((need / -prox.log_one_minus_delta).ceil() as usize).max(1);
+                    Fx::int((i128::from(params.security_target) - i128::from(pow_max)).max(0));
+                // a code too short for any distance (δ ≤ 0, tiny domains under
+                // unique decoding) ranks as one query, as the f64 rule did;
+                // pass 2 sets the real count
+                let t = if log_one_minus_delta >= Fx::ZERO {
+                    1
+                } else {
+                    (need.ceil_div(-log_one_minus_delta) as usize).max(1)
+                };
                 if best.is_none_or(|(bt, bp, _)| (t, fold_pow) < (bt, bp)) {
                     best = Some((t, fold_pow, reg));
                 }
@@ -160,11 +201,11 @@ impl WhirConfig {
                 };
                 (0, pow_max, reg)
             });
-            let log_list = proximity(regime, ri, log_n).log_list;
+            let log_list = proximity(regime, ri, log_n).1;
             let ood = match regime {
                 Regime::Unique => 0,
                 Regime::Johnson(_) => (1..64)
-                    .find(|&s| -ood_log_err(log_list, mi, s) >= target)
+                    .find(|&s| -x::ood_log_err(log_list, mi, s) >= target)
                     .unwrap_or(64),
             };
             rounds.push(RoundSpec {
@@ -185,21 +226,18 @@ impl WhirConfig {
         // pass 2: queries, including the next round's γ-combination term
         for i in 0..rounds.len() {
             let cur = rounds[i];
-            let prox = proximity(cur.regime, cur.log_inv_rate, cur.log_domain);
-            let comb = match rounds.get(i + 1) {
-                Some(next) => {
-                    let l = proximity(next.regime, next.log_inv_rate, next.log_domain).log_list;
-                    Some((l, next.ood))
-                }
-                None => None,
-            };
+            let (log_one_minus_delta, _) = proximity(cur.regime, cur.log_inv_rate, cur.log_domain);
+            let comb = rounds.get(i + 1).map(|next| {
+                (
+                    proximity(next.regime, next.log_inv_rate, next.log_domain).1,
+                    next.ood,
+                )
+            });
             let mut t = 1;
             loop {
-                let c = comb.map_or(f64::NEG_INFINITY, |(l, s)| {
-                    l + ((t + s) as f64).log2() - ext_field_bits()
-                });
-                let bits =
-                    -query_log_err(prox.log_one_minus_delta, t, c) + f64::from(cur.query_pow);
+                let c = comb.map_or(Fx::NEG_INF, |(l, s)| x::comb_log_err(l, t, s));
+                let bits = -x::query_log_err(log_one_minus_delta, t, c)
+                    + Fx::int(i128::from(cur.query_pow));
                 if bits >= target || t >= 1 << 16 {
                     break;
                 }

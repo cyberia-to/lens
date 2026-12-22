@@ -25,7 +25,9 @@ params): `01 ‖ r ‖ b ‖ λ (u16 LE) ‖ row_vars (FF = auto)`.
 
 Derived at `m` variables: `k2 = 2^{m−row_vars}`, `N = k2·2^r ≤ 2^32`,
 `t = max(1, ⌈(λ − b)/q⌉)` with `q = −log2((1 + ρ)/2)`. If `t ≥ N` every
-column is opened, `t = N`, `b = 0` (no sampling, no nonce).
+column is opened, `t = N`, `b = 0` (no sampling, no nonce). `q`, `t` and
+the auto `row_vars` estimate are computed in fixed point, as in `whir.md`
+§ arithmetic of the derivation, so both sides pick the same shape.
 
 ## commit
 
