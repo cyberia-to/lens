@@ -17,7 +17,7 @@
 
 #[path = "src/consts.rs"]
 mod consts;
-#[path = "src/msl.rs"]
+#[path = "src/msl/mod.rs"]
 mod msl;
 #[path = "src/msl_tree.rs"]
 mod msl_tree;
@@ -31,7 +31,7 @@ const PER_THREAD: usize = 1;
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=src/msl.rs");
+    println!("cargo:rerun-if-changed=src/msl");
     println!("cargo:rerun-if-changed=src/msl_tree.rs");
     println!("cargo:rerun-if-changed=src/consts.rs");
     println!("cargo:rerun-if-env-changed=LENS_NO_METALLIB");
