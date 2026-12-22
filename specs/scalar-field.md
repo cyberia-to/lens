@@ -71,10 +71,20 @@ be canonical; malformed input is rejected.
 
 The sampling count is 100*m, computed with integers: (1-1/m)^m <= e^-1 < 1/2.
 It uses only the proven minimum absolute weight of one for a nonzero valid
-codeword. This is a conditional
-sampling budget, not a claim of 100-bit security for the complete PCS: validity
-of a maliciously committed encoded matrix is not independently proved, and
-Goldilocks algebraic/transcript bounds remain separate. This implementation is
+codeword. 100*m draws over m columns open essentially every column: the
+opening reveals the entire encoded matrix, and with it the raw table U. It is
+a full disclosure, not a sample, and its size and verification work are those
+of the whole matrix (at the 20-variable ceiling, k1 = k2 = 1024 and m = 3072:
+about 25 MB of columns and paths for an 8.4 MB table).
+
+Row validity. Holding the matrix, the verifier checks that every committed
+row is a codeword: the code is systematic, so row i's first k2 symbols are its
+message, and its re-encoding must equal the row at every opened column. Every
+systematic column must be among the opened ones; an honest opening misses one
+with probability at most k2*(1-1/m)^(100m) <= k2*e^-100, below 2^-134 at the
+ceiling, and is then rejected (the completeness error of this check). With
+row validity the column equations bind v to the committed table exactly.
+Goldilocks algebraic and transcript bounds remain separate. This implementation is
 not the full recursive Brakedown construction and is not zero knowledge.
 
 Consumers needing exact public-table authentication should use `PublicTensor`,

@@ -332,3 +332,81 @@ fn multilinear_eq_orthogonal() {
 fn num_queries_grows_with_k2() {
     assert!(num_queries(8) < num_queries(1024));
 }
+
+// ── negative: a committed row that is not a codeword ───────────────
+
+/// A cheating prover's opening at a point whose row part is Boolean
+/// (eq-weight one on row 0, zero on every other row), over a matrix whose
+/// row 1 may carry one altered parity symbol. Every column equation sees
+/// only row 0, so only the row-validity check can catch row 1.
+fn forged_opening(
+    poly: &MultilinearPoly<Goldilocks>,
+    point: &[Goldilocks],
+    corrupt: bool,
+    t: &mut Transcript,
+) -> (Commitment, Opening) {
+    let (row_vars, col_vars) = matrix::split_vars(poly.num_vars);
+    assert!(row_vars >= 1 && point[..row_vars].iter().all(|&x| x == Goldilocks::ZERO));
+    let k2 = 1 << col_vars;
+    let rows = matrix::reshape(&poly.evals, row_vars);
+    let mut encoded: Vec<Vec<Goldilocks>> = rows.iter().map(|r| Brakedown::encode(r)).collect();
+    if corrupt {
+        encoded[1][k2] += Goldilocks::ONE; // the first parity symbol of row 1
+    }
+    let columns: Vec<Vec<Goldilocks>> = (0..encoded[0].len())
+        .map(|j| encoded.iter().map(|row| row[j]).collect())
+        .collect();
+    let tree = ColumnTree::build(
+        &columns
+            .iter()
+            .map(|c| Brakedown::serialize(c))
+            .collect::<Vec<_>>(),
+    );
+    let commitment = tensor_commitment(tree.root(), poly.num_vars);
+    let v = rows[0].clone();
+    let v_bytes = Brakedown::serialize(&v);
+    absorb_claim(t, &commitment, point, poly.evaluate(point));
+    t.absorb(&v_bytes);
+    let columns = query_indices(t, k2)
+        .into_iter()
+        .map(|idx| ColumnQuery {
+            index: idx,
+            column: Brakedown::serialize(&columns[idx]),
+            path: tree.path(idx),
+        })
+        .collect();
+    (
+        commitment,
+        Opening::TensorMerkle {
+            row_combination: v_bytes,
+            columns,
+        },
+    )
+}
+
+#[test]
+fn a_committed_row_that_is_not_a_codeword_is_rejected() {
+    let poly = random_poly(6, 11);
+    let (row_vars, _) = matrix::split_vars(6);
+    let mut point = random_point(6, 12);
+    point[..row_vars].fill(Goldilocks::ZERO);
+    let value = poly.evaluate(&point);
+    for (corrupt, accepted) in [(false, true), (true, false)] {
+        let (commitment, proof) =
+            forged_opening(&poly, &point, corrupt, &mut Transcript::new(b"rows"));
+        if let Opening::TensorMerkle { columns, .. } = &proof {
+            assert!(
+                columns.iter().any(|c| c.index == 1 << (6 - row_vars)),
+                "the altered column is opened"
+            );
+        }
+        let ok = Brakedown::verify(
+            &commitment,
+            &point,
+            value,
+            &proof,
+            &mut Transcript::new(b"rows"),
+        );
+        assert_eq!(ok, accepted, "corrupt row 1: {corrupt}");
+    }
+}

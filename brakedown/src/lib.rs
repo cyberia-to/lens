@@ -235,6 +235,8 @@ impl Lens<Goldilocks> for Brakedown {
         let encoded_v = Self::encode(&v);
         let (r_row, r_col) = point.split_at(row_vars);
         let weights = matrix::eq_table(r_row);
+        // the opened columns by index: the row-validity check below reads them
+        let mut opened: Vec<Option<Vec<Goldilocks>>> = vec![None; m];
 
         for cq in columns {
             // Validate the bounded canonical payload before hashing attacker
@@ -255,6 +257,11 @@ impl Lens<Goldilocks> for Brakedown {
             if encoded_v[cq.index] != combo {
                 return false;
             }
+            opened[cq.index] = Some(col_vals);
+        }
+
+        if !rows_are_codewords(&opened, k1, k2) {
+            return false;
         }
 
         let claimed = evaluate_small(&v, r_col);
@@ -282,6 +289,36 @@ impl Lens<Goldilocks> for Brakedown {
     ) -> bool {
         points.len() == 1 && Self::verify(commitment, &points[0].0, points[0].1, proof, transcript)
     }
+}
+
+/// Row validity of the committed matrix. The sampling budget (100·m draws
+/// over m columns) opens essentially the whole encoded matrix, so the
+/// verifier holds every row and checks each is itself a codeword: the code
+/// is systematic, so row `i`'s first `k2` symbols are its message, and its
+/// re-encoding must equal the row at every opened column. Without this a
+/// prover could commit a non-codeword row that a zero eq-weight hides from
+/// the column equations.
+///
+/// Every systematic column must be among the opened ones. An honest prover
+/// misses one with probability at most `k2·(1 − 1/m)^{100m} ≤ k2·e^{−100}`,
+/// below `2^{−134}` at the 20-variable ceiling (`k2 ≤ 2^{10}`): that is the
+/// completeness error of this check, and such an opening is rejected.
+fn rows_are_codewords(opened: &[Option<Vec<Goldilocks>>], k1: usize, k2: usize) -> bool {
+    let Some(systematic) = opened[..k2]
+        .iter()
+        .map(Option::as_ref)
+        .collect::<Option<Vec<_>>>()
+    else {
+        return false;
+    };
+    (0..k1).all(|i| {
+        let message: Vec<Goldilocks> = systematic.iter().map(|col| col[i]).collect();
+        let row = Brakedown::encode(&message);
+        opened
+            .iter()
+            .enumerate()
+            .all(|(j, col)| col.as_ref().is_none_or(|c| c[i] == row[j]))
+    })
 }
 
 /// Multilinear equality polynomial.
