@@ -179,7 +179,7 @@ cyber-lens = "0.2.0"
 
 # just the trait (for consumers)
 [dependencies]
-cyber-lens-core = "0.1.2"
+cyber-lens-core = "0.2.0"
 
 # one construction
 [dependencies]
