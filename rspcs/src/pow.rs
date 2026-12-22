@@ -42,6 +42,9 @@ pub fn check(t: &mut Transcript, bits: u32, nonce: u64) -> bool {
     if bits == 0 {
         return true;
     }
+    if bits >= 64 {
+        return false; // no difficulty past one limb: never a vacuous mask
+    }
     let seed = *t.squeeze().as_bytes();
     if !ok(&seed, nonce, bits) {
         return false;

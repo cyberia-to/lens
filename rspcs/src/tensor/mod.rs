@@ -79,7 +79,8 @@ impl TensorRsParams {
     }
 
     pub fn from_header(h: [u8; 6]) -> Result<Self, PcsError> {
-        if h[0] != VERSION {
+        // a grinding difficulty is a shift of one 64-bit limb
+        if h[0] != VERSION || h[2] >= 64 {
             return Err(PcsError::Malformed);
         }
         Ok(Self {
@@ -183,7 +184,7 @@ impl TensorConfig {
     }
 
     pub fn derive(params: &TensorRsParams, m: usize) -> Result<Self, PcsError> {
-        if params.log_inv_rate == 0 || m > MAX_VARS {
+        if params.log_inv_rate == 0 || params.pow_bits >= 64 || m > MAX_VARS {
             return Err(PcsError::Shape);
         }
         match params.row_vars {

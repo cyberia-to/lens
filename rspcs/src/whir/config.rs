@@ -113,7 +113,7 @@ impl WhirConfig {
     pub fn derive(params: &WhirParams, m: usize) -> Result<Self, PcsError> {
         let k = usize::from(params.folding_factor);
         let r0 = u32::from(params.log_inv_rate);
-        if m == 0 || k == 0 || r0 == 0 || m as u32 + r0 > 32 {
+        if m == 0 || k == 0 || r0 == 0 || m as u32 + r0 > 32 || params.pow_bits >= 64 {
             return Err(PcsError::Shape);
         }
         let target = f64::from(params.security_target);

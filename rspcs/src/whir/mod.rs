@@ -112,7 +112,8 @@ impl WhirParams {
             1 => Decoding::Johnson,
             _ => return Err(PcsError::Malformed),
         };
-        if h[0] != VERSION {
+        // a grinding difficulty is a shift of one 64-bit limb
+        if h[0] != VERSION || h[3] >= 64 {
             return Err(PcsError::Malformed);
         }
         Ok(Self {
