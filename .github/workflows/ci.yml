@@ -15,8 +15,8 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # hemera's 0.4 line; set to main once hemera#25 (release/0.4 -> main) lands
-  HEMERA_REF: release/0.4
+  # empty = hemera's default branch, which carries 0.4 once hemera#28 lands
+  HEMERA_REF: ""
   # empty = strata's default branch
   STRATA_REF: ""
   # empty = honeycrisp's default branch (gpu/ needs ../../honeycrisp/aruminium)
