@@ -195,7 +195,9 @@ cyber-lens-brakedown = "0.2.0"
 | [cyber-lens-ikat](ikat/) | NTT batching → Brakedown over R_q slots |
 | [cyber-lens-assayer](assayer/) | tropical witness-verify → Brakedown delegation |
 | [cyber-lens-porphyry](porphyry/) | Brakedown over F_q (512-bit) |
-| [cyber-lens](src/) | facade: re-exports core + all five |
+| [cyber-lens-gpu](gpu/) | prover backends: Metal and WebGPU, byte-identical to the CPU backend |
+| [cyber-lens](src/) | facade: re-exports core, the five lenses and rspcs |
+| [lens-cli](cli/) | the `lens` command-line tool |
 
 ## workspace
 
@@ -208,17 +210,22 @@ lens/
 ├── assayer/        cyber-lens-assayer      9 tests
 ├── porphyry/       cyber-lens-porphyry     6 tests
 ├── rspcs/          cyber-lens-rspcs        WHIR + TensorRs
+├── gpu/            cyber-lens-gpu          Metal + WebGPU prover backends
 ├── src/            cyber-lens            28 integration tests
+├── cli/            lens-cli                the `lens` command
 └── specs/          commitment layer spec
 ```
 
 algebraic backends live in [strata](https://github.com/cyberia-to/strata)
 (352 tests: nebu, kuro, jali, trop, genies).
 
-## 76 tests
+## tests
+
+194 with every feature (gpu excluded), and 25 in gpu on a Mac with Metal (counted at 0ce0857):
 
 ```bash
-cargo test --workspace
+cargo test --workspace --all-features --exclude cyber-lens-gpu
+cargo test -p cyber-lens-gpu --features metal,webgpu
 ```
 
 ## specs
