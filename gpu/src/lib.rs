@@ -14,7 +14,7 @@
 //!   browser's WebGPU.
 //!
 //! Both compute exactly what the CPU backend computes (canonical limbs,
-//! least grinding nonce); `tests/differential.rs` checks them on random
+//! least grinding nonce); `tests/differential/` checks them on random
 //! inputs. [`install`] picks one for the process.
 //!
 //! [`mine`] is header mining (soft3's chain): the flat sponge over a

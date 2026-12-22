@@ -7,7 +7,7 @@ alias: prover backend, lens backend
 # prover backends
 
 The bulk kernels a prover spends its time in, behind one trait
-(`rspcs/src/backend.rs`, `cyber_lens_rspcs::backend::Backend`), so one
+(`rspcs/src/backend/`, `cyber_lens_rspcs::backend::Backend`), so one
 proof comes out of a CPU, a Metal GPU or a WebGPU adapter. Implementations:
 `Cpu` (rspcs), `Metal` and `WebGpu` (`gpu/`, crate `cyber-lens-gpu`).
 
@@ -66,7 +66,7 @@ against the CPU), `spot-*`, `record-*` (call hashes to `LENS_RECORD`) and
 
 ## GPU kernels
 
-- Metal (`gpu/src/msl.rs`): native 64-bit integers, `mulhi` products,
+- Metal (`gpu/src/msl/`): native 64-bit integers, `mulhi` products,
   hemera's constants inlined; one state (or `k` independent states, interleaved
   round by round) per thread; grinding writes the least passing offset with an
   atomic minimum per dispatch; coset NTT as a scatter (coset powers,
@@ -106,7 +106,7 @@ Measurements: `audit/metal-shader-cache-2026-10.md`.
 
 ## verification
 
-`gpu/tests/differential.rs` checks every built backend against `Cpu` on
+`gpu/tests/differential/` checks every built backend against `Cpu` on
 random states (zero and `p − 1` lanes included), both injections, nonces
 past the first dispatch, and coset NTTs; `LENS_GPU_REQUIRE=metal,webgpu`
 turns a missing backend into a failure. Measurements: zheng

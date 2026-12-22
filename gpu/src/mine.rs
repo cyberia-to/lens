@@ -28,7 +28,7 @@
 //! found on any device verifies with `hemera::hash` on any other.
 //!
 //! [`cpu`] is the reference the GPU kernels are checked against
-//! (`tests/differential.rs`); callers mining on the CPU use hemera's batch
+//! (`tests/differential/`); callers mining on the CPU use hemera's batch
 //! path directly.
 
 use cyber_lens_rspcs::backend::{Backend, Cpu, State};
