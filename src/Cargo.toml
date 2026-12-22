@@ -23,7 +23,7 @@ path = "lib.rs"
 [dependencies]
 cyber-lens-core = { version = "0.2.0", path = "../core" }
 cyber-lens-brakedown = { version = "0.2.0", path = "../brakedown" }
-cyber-lens-binius = { version = "0.1.1", path = "../binius" }
+cyber-lens-binius = { version = "0.2.0", path = "../binius" }
 cyber-lens-ikat = { version = "0.2.0", path = "../ikat" }
 cyber-lens-assayer = { version = "0.2.0", path = "../assayer" }
 cyber-lens-porphyry = { version = "0.2.0", path = "../porphyry" }
