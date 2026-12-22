@@ -15,12 +15,16 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # empty = hemera's default branch, which carries 0.4 once hemera#28 lands
+  # The stand is pinned by full commit, so the lockfile check below judges
+  # lens alone and a result reproduces later. A sibling moves by a commit here.
+  # hemera stays at its default branch until hemera#28 (the 0.4 tier) lands:
+  # before that no commit on its default branch carries 0.4. It is pinned to
+  # the merge commit of hemera#28 right after the landing.
   HEMERA_REF: ""
-  # empty = strata's default branch
-  STRATA_REF: ""
-  # empty = honeycrisp's default branch (gpu/ needs ../../honeycrisp/aruminium)
-  HONEYCRISP_REF: ""
+  # strata master, 2026-12-22
+  STRATA_REF: "942acdcf72e2f0977baf4979c8af58154e0aacbd"
+  # honeycrisp master, 2026-12-22 (gpu/ needs ../../honeycrisp/aruminium)
+  HONEYCRISP_REF: "595ce26265e52365b23a502c19215f6de8a11758"
 
 jobs:
   lockfile:
