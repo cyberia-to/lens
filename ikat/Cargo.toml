@@ -10,7 +10,7 @@ keywords = ["ikat", "pcs", "fhe", "crypto"]
 categories = ["cryptography"]
 
 [dependencies]
-cyber-lens-core = { version = "0.1.1", path = "../core" }
+cyber-lens-core = { version = "0.2.0", path = "../core" }
 cyber-lens-brakedown = { version = "0.2.0", path = "../brakedown" }
 jali.workspace = true
 nebu.workspace = true

@@ -15,7 +15,7 @@ keywords = ["whir", "ligero", "pcs", "reed-solomon", "zk"]
 categories = ["cryptography"]
 
 [dependencies]
-cyber-lens-core = { version = "0.1.2", path = "../core" }
+cyber-lens-core = { version = "0.2.0", path = "../core" }
 nebu.workspace = true
 cyber-hemera.workspace = true
 serde = { version = "1", optional = true }

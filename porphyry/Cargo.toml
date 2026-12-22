@@ -10,6 +10,6 @@ keywords = ["porphyry", "pcs", "isogeny", "crypto"]
 categories = ["cryptography"]
 
 [dependencies]
-cyber-lens-core = { version = "0.1.1", path = "../core" }
+cyber-lens-core = { version = "0.2.0", path = "../core" }
 genies.workspace = true
 cyber-hemera.workspace = true

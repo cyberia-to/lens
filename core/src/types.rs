@@ -100,6 +100,18 @@ pub enum Opening {
         final_poly: Vec<u8>,
         query_responses: Vec<(usize, Vec<u8>)>,
     },
+    /// Binius: folding with Merkle authentication paths.
+    Folding {
+        round_commitments: Vec<Commitment>,
+        merkle_paths: Vec<Vec<Hash>>,
+        final_value: Vec<u8>,
+    },
+    /// Assayer: tropical witness committed via Brakedown + dual certificate.
+    Witness {
+        witness_commitment: Commitment,
+        witness_opening: Box<Opening>,
+        certificate: Vec<u8>,
+    },
     /// Brakedown (and Ikat, Assayer via delegation): tensor-matrix
     /// commitment via a linear code, Ligero/Brakedown-style (Golovnev,
     /// Lee, Setty, Thaler, Wahby, "Brakedown: Linear-time and post-quantum
@@ -119,20 +131,12 @@ pub enum Opening {
     ///   This is the check the old `Tensor` scheme never performed.
     ///
     /// See specs/scalar-field.md for the query-count derivation.
+    ///
+    /// Last on purpose: the variant came after 0.1.2, and appending it keeps
+    /// the serde indices of `Folding` (1) and `Witness` (2) that 0.1.2
+    /// wrote, so an index-based format still decodes those openings.
     TensorMerkle {
         row_combination: Vec<u8>,
         columns: Vec<ColumnQuery>,
-    },
-    /// Binius: folding with Merkle authentication paths.
-    Folding {
-        round_commitments: Vec<Commitment>,
-        merkle_paths: Vec<Vec<Hash>>,
-        final_value: Vec<u8>,
-    },
-    /// Assayer: tropical witness committed via Brakedown + dual certificate.
-    Witness {
-        witness_commitment: Commitment,
-        witness_opening: Box<Opening>,
-        certificate: Vec<u8>,
     },
 }
