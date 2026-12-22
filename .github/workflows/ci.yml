@@ -89,6 +89,13 @@ jobs:
       - name: cargo test
         run: cargo test --locked
         working-directory: lens
+      # serde is opt-in everywhere, and the wire tests (core's serde round trip and
+      # its variant-index pin from 0.1.2, the golden JSON fixtures, brakedown's v3
+      # wire tightness) run only with it. cyber-lens-gpu is excluded: its metal and
+      # webgpu features need a GPU adapter, and a hosted ubuntu runner has none.
+      - name: cargo test (all features)
+        run: cargo test --locked --workspace --all-features --exclude cyber-lens-gpu
+        working-directory: lens
 
   heavy:
     runs-on: ubuntu-latest
