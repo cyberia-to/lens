@@ -58,7 +58,10 @@ fn golden_fixture_is_stable() {
         "folding": folding,
         "witness": witness,
     });
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/opening_golden.json");
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/opening_golden.json"
+    );
     if std::env::var_os("LENS_BLESS").is_some() {
         std::fs::write(path, serde_json::to_string_pretty(&value).unwrap()).unwrap();
     }
@@ -73,4 +76,20 @@ fn golden_fixture_is_stable() {
     let _: Opening = serde_json::from_value(golden["folding"].clone()).unwrap();
     let _: Opening = serde_json::from_value(golden["witness"].clone()).unwrap();
     let _: Commitment = serde_json::from_value(golden["commitment"].clone()).unwrap();
+}
+
+/// An index-based format writes the variant's position. Tensor, Folding and
+/// Witness keep the positions 0.1.2 gave them; TensorMerkle, added later, is 3.
+#[test]
+fn variant_indices_hold_from_0_1_2() {
+    let (tensor, folding, witness) = sample_openings();
+    let merkle = Opening::TensorMerkle {
+        row_combination: vec![1],
+        columns: vec![],
+    };
+    for (op, index) in [(tensor, 0u8), (folding, 1), (witness, 2), (merkle, 3)] {
+        let bytes = postcard::to_allocvec(&op).unwrap();
+        assert_eq!(bytes[0], index, "{op:?}");
+        assert_eq!(postcard::from_bytes::<Opening>(&bytes).unwrap(), op);
+    }
 }

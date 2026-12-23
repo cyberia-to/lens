@@ -1,15 +1,15 @@
 [package]
 name = "cyber-lens-porphyry"
-version = "0.1.1"
+version = "0.2.0"
 edition.workspace = true
 license-file = "../LICENSE"
-description = "Porphyry polynomial commitment — Brakedown over deep field F_q"
+description = "Porphyry polynomial commitment — Brakedown over deep field F_q (legacy: expander-derived code, distance unproven)"
 repository.workspace = true
 rust-version.workspace = true
 keywords = ["porphyry", "pcs", "isogeny", "crypto"]
 categories = ["cryptography"]
 
 [dependencies]
-cyber-lens-core = { version = "0.1.1", path = "../core" }
+cyber-lens-core = { version = "0.2.0", path = "../core" }
 genies.workspace = true
 cyber-hemera.workspace = true
